@@ -6,6 +6,9 @@
 /out-tsc
 /bazel-out
 
+# Wrangler (npx wrangler dev)
+/.wrangler
+
 # Node
 /node_modules
 npm-debug.log
