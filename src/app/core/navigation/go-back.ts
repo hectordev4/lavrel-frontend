@@ -7,6 +7,9 @@ import { Router } from '@angular/router';
  * phone's back and the arrow agree. Otherwise (a shared link, a reload, arriving from elsewhere) it opens the
  * parent in place of this page: pushing it would leave this page behind it, and back from the parent would
  * bring you here again (game → AI guide → game → AI guide…).
+ *
+ * `back` is for pages with no single parent (Privacy opens from Welcome, Profile and the side bar): it returns to
+ * wherever you came from in the app, or opens `fallback` in place of the page when it was the first one opened.
  */
 @Injectable({ providedIn: 'root' })
 export class GoBack {
@@ -19,6 +22,14 @@ export class GoBack {
       this.location.back();
     } else {
       void this.router.navigateByUrl(parent, { replaceUrl: true });
+    }
+  }
+
+  back(fallback: string): void {
+    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
+      this.location.back();
+    } else {
+      void this.router.navigateByUrl(fallback, { replaceUrl: true });
     }
   }
 }

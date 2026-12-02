@@ -29,8 +29,10 @@ import { GoBack } from '../../../core/navigation/go-back';
 export class PageHeader {
   private readonly goBack = inject(GoBack);
 
-  /** The parent page the arrow returns to (see GoBack). */
+  /** The parent page the arrow returns to (see GoBack). With `backTo="previous"`, where it goes when there's no page before. */
   readonly backLink = input.required<string>();
+  /** `parent` (default): always the parent page. `previous`: the page you came from, for pages opened from several places. */
+  readonly backTo = input<'parent' | 'previous'>('parent');
   readonly heading = input.required<string>();
   readonly backLabel = input('Back');
   readonly kicker = input('');
@@ -40,6 +42,7 @@ export class PageHeader {
     if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
       return;
     event.preventDefault();
-    this.goBack.to(this.backLink());
+    if (this.backTo() === 'previous') this.goBack.back(this.backLink());
+    else this.goBack.to(this.backLink());
   }
 }

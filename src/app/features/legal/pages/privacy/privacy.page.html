@@ -1,0 +1,212 @@
+<main class="page page-wide privacy">
+  <app-page-header kicker="Lavrel" heading="Privacy" backLink="/" backTo="previous" />
+  <p class="updated">Last updated {{ policy.updated | date: 'd MMMM y' }}</p>
+
+  <div class="layout">
+    <nav class="toc" aria-label="On this page">
+      @for (section of sections; track section.id) {
+        <button type="button" (click)="jump(section.id)">{{ section.label }}</button>
+      }
+    </nav>
+
+    <div class="body">
+      <p class="lead">
+        Lavrel is a personal project by Hector Valverde. This page says what Lavrel keeps about you,
+        why, who helps run it, and how to delete it all.
+      </p>
+
+      <section id="short" aria-labelledby="short-title">
+        <h2 id="short-title" class="visually-hidden">The short version</h2>
+        <ul class="tiles">
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="5" y="11" width="14" height="9" rx="2" />
+              <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+            </svg>
+            <strong>Private by default</strong>
+            <span>Nobody sees your profile until you make it public.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="8" />
+              <path d="M6.5 6.5l11 11" />
+            </svg>
+            <strong>No ads, no tracking</strong>
+            <span>No analytics, no advertising, and your data is never sold.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14v9H9l-4 4z" /></svg>
+            <strong>Chats aren’t kept</strong>
+            <span>Your questions to the AI are answered and forgotten.</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12" />
+            </svg>
+            <strong>Delete it all</strong>
+            <span>One step in Profile removes your account and everything in it.</span>
+          </li>
+        </ul>
+      </section>
+
+      <section id="keep" aria-labelledby="keep-title">
+        <h2 id="keep-title">What Lavrel keeps</h2>
+        <dl class="rows">
+          <div>
+            <dt>Your account</dt>
+            <dd>
+              Your e-mail and how you sign in (Google, or e-mail and password). The password stays
+              with Google Firebase: Lavrel never sees it. Also your player id, display name, avatar
+              (generated, from the gallery, or a picture you upload) and, if you choose one, your
+              country.
+            </dd>
+          </div>
+          <div>
+            <dt>Steam, if you connect it</dt>
+            <dd>
+              Your Steam id and Steam name, the games you own, playtime, the achievements you
+              unlocked and when, and when Lavrel last synced. Steam only shares this while your
+              Steam game details are public.
+            </dd>
+          </div>
+          <div>
+            <dt>What you organise</dt>
+            <dd>
+              Tracked games, statuses and pins, collections, profile shelves and your public-profile
+              switches.
+            </dd>
+          </div>
+          <div>
+            <dt>Why</dt>
+            <dd>
+              Only to run Lavrel for you. Your country is only used for per-country unlock
+              percentages, which are shown when at least 20 players count, never one by one.
+            </dd>
+          </div>
+        </dl>
+      </section>
+
+      <section id="public" aria-labelledby="public-title">
+        <h2 id="public-title">What others can see</h2>
+        <p>
+          Nothing, until you turn on <strong>Public profile</strong> in Profile. Then people can
+          find you by name or player id and see your name, and only what you switch on: country,
+          platform badges, avatar, how many games you own, and your shelves.
+        </p>
+        <p>
+          Your e-mail is never shown, and a badge says “plays on Steam”, never which Steam account.
+        </p>
+      </section>
+
+      <section id="ai" aria-labelledby="ai-title">
+        <h2 id="ai-title">The AI assistant</h2>
+        <ul class="points">
+          <li>
+            Your question and the conversation so far go to the AI model on
+            <strong>Cloudflare Workers AI</strong> to write the answer. Chats and follow-up
+            questions are not stored.
+          </li>
+          <li>
+            The first guide for an achievement is saved and shown to everyone who asks about it
+            later. It never says who asked.
+          </li>
+          <li>
+            Lavrel counts how many answers you got today, for the daily limit of 20. The count
+            starts over each day.
+          </li>
+        </ul>
+      </section>
+
+      <section id="device" aria-labelledby="device-title">
+        <h2 id="device-title">On your device</h2>
+        <ul class="points">
+          <li>Firebase keeps you signed in in your browser until you sign out.</li>
+          <li>If you browse without an account, Lavrel remembers that choice.</li>
+          <li>
+            Lavrel’s own files are saved so it opens faster and works as an app. Your data is never
+            saved this way.
+          </li>
+          <li>No cookies for ads or analytics.</li>
+        </ul>
+      </section>
+
+      <section id="partners" aria-labelledby="partners-title">
+        <h2 id="partners-title">Who helps run Lavrel</h2>
+        <dl class="rows partners">
+          <div>
+            <dt>Google Firebase</dt>
+            <dd>Sign-in and e-mail verification.</dd>
+          </div>
+          <div>
+            <dt>Supabase</dt>
+            <dd>The database, uploaded avatars and achievement icons.</dd>
+          </div>
+          <div>
+            <dt>Render</dt>
+            <dd>Runs the Lavrel server.</dd>
+          </div>
+          <div>
+            <dt>Cloudflare</dt>
+            <dd>Serves the website and runs the AI model.</dd>
+          </div>
+          <div>
+            <dt>Steam (Valve)</dt>
+            <dd>Confirms your Steam account and shares your library when you connect it.</dd>
+          </div>
+          <div>
+            <dt>Loaded from their servers</dt>
+            <dd>
+              Fonts from Google Fonts, game pictures from Steam, and wiki icons from the wikis an AI
+              answer cites. They see your device’s address, as any website would; the wikis aren’t
+              told which page you were on.
+            </dd>
+          </div>
+        </dl>
+        <p class="small">
+          Some of them work outside the EU. They do so under the European Commission’s standard
+          contractual clauses or the EU–US Data Privacy Framework.
+        </p>
+      </section>
+
+      <section id="delete-account" class="delete" aria-labelledby="delete-title">
+        <h2 id="delete-title">Delete your account</h2>
+        <ol class="steps">
+          <li>Open <strong>Profile</strong>.</li>
+          <li>Choose <strong>Delete account</strong> and type DELETE.</li>
+        </ol>
+        <p>
+          It removes your account for good, straight away: your data in Lavrel and your sign-in.
+          That includes your Steam link, library, unlocks, tracking, collections, shelves and
+          avatar. Saved AI guides stay, since they never say who asked.
+        </p>
+        <p>
+          Can’t sign in? Write to
+          <a [href]="'mailto:' + policy.contact">{{ policy.contact }}</a> from your account’s e-mail
+          and it’s deleted within {{ policy.deletionDays }} days.
+        </p>
+        <p class="small">
+          To remove only Steam: Profile → Platforms → <strong>Unlink Steam</strong>. Its games and
+          unlocks leave your account.
+        </p>
+        @if (member()) {
+          <a class="btn btn-secondary" routerLink="/profile">Go to Profile</a>
+        }
+      </section>
+
+      <section id="rights" aria-labelledby="rights-title">
+        <h2 id="rights-title">Your rights</h2>
+        <p>
+          You can see, correct, export or delete your data, and object to how it’s used. Most of it
+          you can change yourself in Profile; for the rest write to
+          <a [href]="'mailto:' + policy.contact">{{ policy.contact }}</a
+          >. If you’re not happy with the answer, you can complain to Spain’s data protection agency
+          (AEPD).
+        </p>
+        <p>
+          Lavrel is for people {{ policy.minimumAge }} and over. If this page changes in a way that
+          matters, Lavrel will tell you in the app.
+        </p>
+      </section>
+    </div>
+  </div>
+</main>

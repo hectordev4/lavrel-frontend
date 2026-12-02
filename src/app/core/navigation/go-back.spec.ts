@@ -59,6 +59,22 @@ describe('GoBack', () => {
     expect(navigate).toHaveBeenCalledWith('/games/cult-of-the-lamb', { replaceUrl: true });
   });
 
+  describe('back, for pages opened from several places', () => {
+    it('steps back to whatever page came before', async () => {
+      await arrive('/games/hades', '/assistant/guide/1');
+      TestBed.inject(GoBack).back('/');
+      expect(back).toHaveBeenCalledOnce();
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it('opens the fallback in place of the page when it was the first one opened', async () => {
+      await arrive('/assistant/guide/1');
+      TestBed.inject(GoBack).back('/assistant');
+      expect(back).not.toHaveBeenCalled();
+      expect(navigate).toHaveBeenCalledWith('/assistant', { replaceUrl: true });
+    });
+  });
+
   it('leaves no copy of the page behind the parent', async () => {
     await arrive('/assistant', '/assistant/guide/1');
     navigate.mockRestore();

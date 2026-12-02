@@ -20,4 +20,14 @@ describe('SideNav', () => {
     expect(tabs).toEqual(['Home', 'Search', 'AI', 'Games']);
     expect(fixture.nativeElement.querySelector('.tab.active').textContent.trim()).toBe('Games');
   });
+
+  it('ends with a link to Privacy', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    const fixture = TestBed.createComponent(SideNav);
+    fixture.detectChanges();
+    const links = fixture.nativeElement.querySelectorAll('nav > a');
+    const last = links[links.length - 1] as HTMLAnchorElement;
+    expect(last.textContent!.trim()).toBe('Privacy');
+    expect(last.getAttribute('href')).toBe('/privacy');
+  });
 });
