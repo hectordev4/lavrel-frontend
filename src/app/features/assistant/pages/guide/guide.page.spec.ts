@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { GoBack } from '../../../../core/navigation/go-back';
 import { installDialogStandIn } from '../../../../../testing/dialog';
 import { testProviders } from '../../../../../testing/test-env';
 import { GuidePage } from './guide.page';
@@ -64,6 +65,38 @@ describe('GuidePage', () => {
   it('keeps a hidden achievement’s name out of the title until spoilers are chosen', async () => {
     const fixture = await render({ name: 'Behind the Waterfall', hidden: '1' });
     expect(fixture.nativeElement.querySelector('h1').textContent).toBe('Hidden achievement');
+  });
+
+  it('returns to the game from the arrow and from “Not now”, or to the AI tab without a game', async () => {
+    const fixture = await render({
+      name: 'Behind the Waterfall',
+      hidden: '1',
+      slug: 'cult-of-the-lamb',
+    });
+    const to = vi.spyOn(TestBed.inject(GoBack), 'to').mockImplementation(() => undefined);
+    const el = fixture.nativeElement as HTMLElement;
+
+    (el.querySelector('app-page-header a') as HTMLAnchorElement).click();
+    expect(to).toHaveBeenLastCalledWith('/games/cult-of-the-lamb');
+
+    ([...el.querySelectorAll('.option')][0] as HTMLButtonElement).click();
+    TestBed.inject(HttpTestingController)
+      .expectOne((r) => r.params.get('spoilers') === 'false')
+      .flush({ status: 'SPOILER_CONSENT_REQUIRED', text: null, sources: [] });
+    await settle();
+    fixture.detectChanges();
+    const notNow = [...el.querySelectorAll('.consent button')].find(
+      (b) => b.textContent!.trim() === 'Not now',
+    ) as HTMLButtonElement;
+    notNow.click();
+    expect(to).toHaveBeenCalledTimes(2);
+    expect(to).toHaveBeenLastCalledWith('/games/cult-of-the-lamb');
+
+    TestBed.resetTestingModule();
+    const noGame = await render({ name: 'Night Owl Run' });
+    const toAi = vi.spyOn(TestBed.inject(GoBack), 'to').mockImplementation(() => undefined);
+    (noGame.nativeElement.querySelector('app-page-header a') as HTMLAnchorElement).click();
+    expect(toAi).toHaveBeenCalledWith('/assistant');
   });
 
   it('allows 500 characters and puts a failed follow-up back in the box', async () => {

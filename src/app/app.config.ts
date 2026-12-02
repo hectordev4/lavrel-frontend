@@ -5,7 +5,7 @@ import {
   isDevMode,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
 import { AuthGateway } from './core/auth/auth-gateway';
@@ -24,7 +24,13 @@ export const appConfig: ApplicationConfig = {
       enabled: !isDevMode(),
       registrationStrategy: 'registerWhenStable:30000',
     }),
-    provideRouter(routes, withInMemoryScrolling({ scrollPositionRestoration: 'top' })),
+    provideRouter(
+      routes,
+      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      // A cancelled back (the picker's "Leave without saving?") puts history back as it was, instead of
+      // rewriting the previous page's address to the current one.
+      withRouterConfig({ canceledNavigationResolution: 'computed' }),
+    ),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     { provide: APP_ENV, useValue: environment },
     { provide: AuthGateway, useClass: FirebaseAuthGateway },

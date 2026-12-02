@@ -1,14 +1,18 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { GoBack } from '../../../core/navigation/go-back';
 
 /** A screen's top line: a plain back arrow, an optional small kicker, the title, and anything projected under it. */
 @Component({
   selector: 'app-page-header',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink],
   template: `
     <div class="heading">
-      <a class="icon-btn" [routerLink]="backLink()" [attr.aria-label]="backLabel()">
+      <a
+        class="icon-btn"
+        [href]="backLink()"
+        [attr.aria-label]="backLabel()"
+        (click)="back($event)"
+      >
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
       </a>
       <div class="titles">
@@ -23,8 +27,19 @@ import { RouterLink } from '@angular/router';
   styleUrl: './page-header.scss',
 })
 export class PageHeader {
-  readonly heading = input.required<string>();
+  private readonly goBack = inject(GoBack);
+
+  /** The parent page the arrow returns to (see GoBack). */
   readonly backLink = input.required<string>();
+  readonly heading = input.required<string>();
   readonly backLabel = input('Back');
   readonly kicker = input('');
+
+  /** A plain click goes back; a middle or modifier click still opens the parent the browser's way. */
+  protected back(event: MouseEvent): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    this.goBack.to(this.backLink());
+  }
 }
