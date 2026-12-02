@@ -12,6 +12,8 @@ import { Collection } from '../../app/core/api/models/collection.model';
 import { CurrentUser } from '../../app/core/api/models/current-user.model';
 import { LibraryGame } from '../../app/core/api/models/library-game.model';
 import { TrackedGame } from '../../app/core/api/models/tracked-game.model';
+import { Achievement } from '../../app/features/game/models/achievement.model';
+import { GameDetails } from '../../app/features/game/models/game-details.model';
 
 /** What a route handler returns: a body (200), or an error status with an optional `{ error: code }` body. */
 type Reply = { status?: number; body?: unknown };
@@ -40,6 +42,8 @@ export class FakeBackend {
   games: LibraryGame[] = [];
   tracked: TrackedGame[] = [];
   collections: Collection[] = [];
+  /** Game pages, with their achievements, found by slug or id. */
+  gamePages: { details: GameDetails; achievements: Achievement[] }[] = [];
   /** Which games are in each collection, by collection id. */
   readonly inCollection = new Map<string, Set<number>>();
 
@@ -108,6 +112,48 @@ export class FakeBackend {
             grounded: false,
             sources: [],
             saved: false,
+            createdAt: null,
+            curated: false,
+          },
+        };
+      },
+    ],
+    [
+      'GET',
+      /^\/api\/games\/slug\/([^/]+)$/,
+      (_, [, slug]) => {
+        const page = this.gamePages.find((p) => p.details.slug === decodeURIComponent(slug));
+        return page ? { body: page.details } : { status: 404, body: { error: 'game_not_found' } };
+      },
+    ],
+    [
+      'GET',
+      /^\/api\/games\/(\d+)\/achievements$/,
+      (_, [, id]) => {
+        const page = this.gamePages.find((p) => p.details.id === Number(id));
+        if (!page) return { status: 404, body: { error: 'game_not_found' } };
+        const { achievements } = page;
+        const unlocked = achievements.filter((a) => a.unlocked).length;
+        return { body: { gameId: Number(id), total: achievements.length, unlocked, achievements } };
+      },
+    ],
+    [
+      'GET',
+      /^\/api\/games\/(\d+)\/achievements\/(\d+)\/guide$/,
+      (req, [, gameId, achievementId]) => {
+        // Like the backend: a hidden achievement's guide without spoilers asks for consent instead.
+        const hidden = this.gamePages
+          .find((p) => p.details.id === Number(gameId))
+          ?.achievements.find((a) => a.id === Number(achievementId))?.hidden;
+        if (hidden && req.params.get('spoilers') !== 'true')
+          return { body: { status: 'SPOILER_CONSENT_REQUIRED', text: null, sources: [] } };
+        return {
+          body: {
+            status: 'READY',
+            text: 'Step 1: do the thing.',
+            grounded: false,
+            sources: [],
+            saved: true,
             createdAt: null,
             curated: false,
           },

@@ -15,15 +15,45 @@ Mobile-first Angular 22 frontend for Lavrel. Standalone components, signals, zon
 3. Firebase console → Authentication → Sign-in method: enable **Email/Password** and **Google**.
 4. `npm install` then `npm start` → http://localhost:4200
 5. Start the Spring Boot API on :8080. `/api/**` is proxied there by `proxy.conf.json`, so no CORS change is needed in dev.
-   To use the deployed backend instead, set `apiBaseUrl: 'https://lavrel.onrender.com'` in your environment file.
+   To use the deployed backend instead, set `apiBaseUrl: 'https://api.hectorvalverde.dev'` in your environment file.
 
 The backend's README (API reference section, `hectordev4/lavrel-backend`) is the source of truth for every endpoint.
 
-When the frontend is deployed, add its origin to `CORS_ALLOWED_ORIGINS` and `FRONTEND_BASE_URL` in Render, and its
-domain to Firebase → Authentication → Settings → **Authorized domains**.
+When the frontend moves to another domain, add its origin to the backend's `CORS_ALLOWED_ORIGINS` and
+`FRONTEND_BASE_URL`, and the domain to Firebase → Authentication → Settings → **Authorized domains**.
 
 On macOS older than the Dart SDK supports (e.g. Monterey), Sass fails to start: set
 `export NG_BUILD_SASS_EMBEDDED=false` in your shell profile to use the JavaScript compiler.
+
+## Deploy
+
+Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Workers** as static assets (the Worker
+`lavrel`, no Worker script), with the API at **https://api.hectorvalverde.dev**.
+
+- **Workers Builds** is connected to this repository and deploys `main`: build command `npm run build`, deploy command
+  `npx wrangler deploy`. `.nvmrc` makes it build with Node 24, like CI (Firebase needs 24.12+; without it the build
+  image may pick Node 22).
+- `wrangler.jsonc` names the Worker and serves `dist/lavrel-web/browser`. `not_found_handling:
+  "single-page-application"` answers any address that isn't a file with `index.html`, so deep links such as
+  `/games/elden-ring` load on a refresh or from a shared link instead of a 404.
+- `npm run build` runs `set-env.js`, which writes `src/environments/environment.ts` from `API_BASE_URL`,
+  `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` and `PRODUCTION`. They are read
+  **while building**, so they go in the Worker's **Settings → Build → Build variables and secrets**, not in its
+  runtime *Variables and Secrets* (the built app is plain files and never sees those).
+- The custom domain is attached to the Worker in **Settings → Domains & Routes**.
+- `npx wrangler dev` after a build serves `dist/` locally the way Cloudflare does (it writes `.wrangler/`, ignored by
+  git).
+
+**Vercel** (the old address) only sends people on: `vercel.json` redirects every path to the same path on
+`lavrel.hectorvalverde.dev`, query included. It's a temporary redirect (307) for now; once the new domain has run a
+week or two without problems, `"permanent": true` makes it a 308. Cloudflare ignores `vercel.json`.
+
+The one path it doesn't redirect is `/ngsw-worker.js`. Anyone who opened Lavrel on Vercel has its service worker,
+which answers from its cache and would keep showing the old copy without ever reaching the redirect (the browser
+can't update a service worker through a redirect). So Vercel no longer builds the app: its build only copies
+Angular's **safety worker** (`@angular/service-worker/safety-worker.js`) to `vercel-redirect/ngsw-worker.js`. The
+browser picks it up as the new version, it clears the old caches and unregisters itself, and the next visit reaches
+the redirect.
 
 ## Errors
 
@@ -59,13 +89,14 @@ including a maskable one), and the Angular service worker (`ngsw-config.json`, p
 worker caches the app's own files, never API answers, and leaves `/.well-known/` alone. When a new version has
 downloaded, a line at the top offers to reload into it.
 
-The **Play Store** app is the same site wrapped as a **Trusted Web Activity (TWA)** with Google's Bubblewrap. Each
-Vercel deploy updates it; a store update is only needed to change the wrapper itself (icon, name, package).
+The **Play Store** app is the same site (`lavrel.hectorvalverde.dev`) wrapped as a **Trusted Web Activity (TWA)** with
+Google's Bubblewrap. Each deploy updates it; a store update is only needed to change the wrapper itself (icon, name,
+package, domain).
 
 1. Deploy, then check the PWA: Chrome DevTools → Application → Manifest shows no errors, and *Install Lavrel*
    appears.
 2. Install Bubblewrap (needs Node and a JDK; it can download both): `npm i -g @bubblewrap/cli`.
-3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://<your-domain>/manifest.webmanifest`.
+3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://lavrel.hectorvalverde.dev/manifest.webmanifest`.
    Choose the package id (for example `app.lavrel.twa`) and let it create a signing key. Keep the key and its
    passwords safe and out of git: every future update must be signed with it.
 4. `bubblewrap build` produces an `.aab` (for the Play Store) and an `.apk` (to try on a phone).
@@ -73,8 +104,19 @@ Vercel deploy updates it; a store update is only needed to change the wrapper it
    signing (use **Google's app signing key** fingerprint if Play signs the app).
 6. Copy `docs/twa/assetlinks.example.json` to `public/.well-known/assetlinks.json`, fill in the package id and the
    fingerprint (both keys if you test the local `.apk` too), commit and deploy. Check it at
-   `https://<your-domain>/.well-known/assetlinks.json`. Without it the app still opens, but with a browser bar.
+   `https://lavrel.hectorvalverde.dev/.well-known/assetlinks.json`. Without it the app still opens, but with a browser
+   bar.
 7. Upload the `.aab` in Play Console (internal testing first).
+
+**A wrapper built for the old Vercel address** opens Vercel, gets redirected and shows a browser bar, because it's
+only verified for the domain it was built with. To move it, in its Bubblewrap folder:
+
+1. Publish `assetlinks.json` on the new domain first (step 6), with the same package id and fingerprint.
+2. In `twa-manifest.json`, set `host` to `lavrel.hectorvalverde.dev` and point `webManifestUrl`, `iconUrl`,
+   `maskableIconUrl` (and `fullScopeUrl`, if present) at `https://lavrel.hectorvalverde.dev/…`.
+3. `bubblewrap update` (regenerates the Android project and bumps the version), then `bubblewrap build`, signed with
+   the **same key** and keeping the same package id: Play only accepts an update signed like the first upload.
+4. Upload the new `.aab` (step 7).
 
 The phone layout is what Android shows; the desktop layout only appears from 1024 px wide.
 
@@ -110,10 +152,11 @@ A screen must never show an answer to an older question. Two rules keep it that 
 - **Integration tests** (`src/testing/integration/*.integration.spec.ts`) start the app as the browser does: the
   real routes, guards, lazy pages and auth interceptor, with `FakeAuthGateway` instead of Firebase and
   `FakeBackend` instead of the API. `FakeBackend` is a small in-memory Lavrel API (user, linked accounts, library,
-  collections) that keeps what each call saved, records every request with its headers, and can fail
+  collections, game pages with their achievements, guides) that keeps what each call saved, records every request with its headers, and can fail
   (`failNext`, status 0 for no connection) or hold (`hold`, released by the test) the next answer.
   `startApp({ user, backend })` returns an `IntegrationApp` that visits URLs and clicks, types and selects by the
-  text a person sees. Journeys covered:
+  text a person sees, renders `@defer (on viewport)` blocks with `scrollThrough()` and presses the phone's back
+  with `back()`. Journeys covered:
   - **auth and first setup**: welcome and the guest sign-in gate, e-mail sign-in into Home, a failed sign-in,
     the verify page, Home → setup for a new account, Skip for now and Save and continue
   - **my library**: first page and default sort, sort change, name filter after the debounce, Show more, Connect
@@ -126,6 +169,9 @@ A screen must never show an answer to an older question. Two rules keep it that 
     on the page; newest answer wins; counts refreshed from the backend
   - **AI chat**: a question the backend rejects goes back to the box and is never sent again; after a failed answer
     the question is sent alone
+  - **back**: game → AI guide → back arrow → game, and the phone's back then leaves the game; the same from *Not now*
+    on a hidden achievement; a guide opened from a link replaced by its game; a game's chat → AI tab without the chat
+    left behind it
 - **GitHub Actions** (`.github/workflows/ci.yml`) runs on pushes to `main`, `dev`, `feat/**`, `fix/**` and `ci/**`
   and on pull requests into `main` and `dev`: `npm ci`, environment files copied from `environment.example.ts`, a
   production build and `npm run test:ci`. A newer push cancels the run still going on the same branch.
@@ -150,6 +196,7 @@ src/app
 │   ├── tracking/             TrackedGames (shared store of the member's tracked games), status labels, messages
 │   ├── platforms/            PlatformAccounts (linked accounts, link, sync with pending rounds), messages
 │   ├── profile/              MyAvatar (avatar, seed and initial for the header and Profile), shelf types and names
+│   ├── navigation/           GoBack (what a screen's back arrow does)
 │   ├── config/               AppEnv model, APP_ENV token
 │   └── boot.ts               splash → welcome hand-off
 ├── layout/                   the frame around in-app pages
@@ -262,6 +309,15 @@ tabs show a sign-in screen.
 | `/home` | discover home | verify-email | member home |
 | `/search`, `/search/results`, `/search/filters`, `/games/:slug`, `/players`, `/players/:publicId` | ✓ | verify-email | ✓ |
 | `/games`, `/library`, `/assistant`, `/profile` | sign-in screen | verify-email | ✓ |
+
+**Back arrows** (`PageHeader`, and *Not now* on a hidden achievement's guide) go to the screen's parent page through
+`GoBack` (`core/navigation`): the AI guide → its game, a game's chat → the AI tab, Find players → Search, the picker →
+Profile. When the page before it in the app is that parent, the arrow steps back in history, so it and the phone's back
+do the same thing. Otherwise (a shared link, a reload, arriving from somewhere else) it opens the parent **in place of**
+the page: pushing it would leave the page behind its parent, and back from there would bring you to it again
+(game → guide → game → guide…). A middle or Ctrl/⌘ click still opens the parent in a new tab. The router uses
+`canceledNavigationResolution: 'computed'`, so a back the picker cancels (*Leave without saving your picks?*) leaves
+history as it was.
 
 **When the API refuses a signed-in person** (`core/auth/auth.interceptor.ts`). Firebase keeps players signed in
 on its own (local persistence, a fresh ID token every hour). Even so, the backend can answer 401, or 403
