@@ -110,10 +110,11 @@ A screen must never show an answer to an older question. Two rules keep it that 
 - **Integration tests** (`src/testing/integration/*.integration.spec.ts`) start the app as the browser does: the
   real routes, guards, lazy pages and auth interceptor, with `FakeAuthGateway` instead of Firebase and
   `FakeBackend` instead of the API. `FakeBackend` is a small in-memory Lavrel API (user, linked accounts, library,
-  collections) that keeps what each call saved, records every request with its headers, and can fail
+  collections, game pages with their achievements, guides) that keeps what each call saved, records every request with its headers, and can fail
   (`failNext`, status 0 for no connection) or hold (`hold`, released by the test) the next answer.
   `startApp({ user, backend })` returns an `IntegrationApp` that visits URLs and clicks, types and selects by the
-  text a person sees. Journeys covered:
+  text a person sees, renders `@defer (on viewport)` blocks with `scrollThrough()` and presses the phone's back
+  with `back()`. Journeys covered:
   - **auth and first setup**: welcome and the guest sign-in gate, e-mail sign-in into Home, a failed sign-in,
     the verify page, Home → setup for a new account, Skip for now and Save and continue
   - **my library**: first page and default sort, sort change, name filter after the debounce, Show more, Connect
@@ -126,6 +127,9 @@ A screen must never show an answer to an older question. Two rules keep it that 
     on the page; newest answer wins; counts refreshed from the backend
   - **AI chat**: a question the backend rejects goes back to the box and is never sent again; after a failed answer
     the question is sent alone
+  - **back**: game → AI guide → back arrow → game, and the phone's back then leaves the game; the same from *Not now*
+    on a hidden achievement; a guide opened from a link replaced by its game; a game's chat → AI tab without the chat
+    left behind it
 - **GitHub Actions** (`.github/workflows/ci.yml`) runs on pushes to `main`, `dev`, `feat/**`, `fix/**` and `ci/**`
   and on pull requests into `main` and `dev`: `npm ci`, environment files copied from `environment.example.ts`, a
   production build and `npm run test:ci`. A newer push cancels the run still going on the same branch.
@@ -150,6 +154,7 @@ src/app
 │   ├── tracking/             TrackedGames (shared store of the member's tracked games), status labels, messages
 │   ├── platforms/            PlatformAccounts (linked accounts, link, sync with pending rounds), messages
 │   ├── profile/              MyAvatar (avatar, seed and initial for the header and Profile), shelf types and names
+│   ├── navigation/           GoBack (what a screen's back arrow does)
 │   ├── config/               AppEnv model, APP_ENV token
 │   └── boot.ts               splash → welcome hand-off
 ├── layout/                   the frame around in-app pages
@@ -262,6 +267,15 @@ tabs show a sign-in screen.
 | `/home` | discover home | verify-email | member home |
 | `/search`, `/search/results`, `/search/filters`, `/games/:slug`, `/players`, `/players/:publicId` | ✓ | verify-email | ✓ |
 | `/games`, `/library`, `/assistant`, `/profile` | sign-in screen | verify-email | ✓ |
+
+**Back arrows** (`PageHeader`, and *Not now* on a hidden achievement's guide) go to the screen's parent page through
+`GoBack` (`core/navigation`): the AI guide → its game, a game's chat → the AI tab, Find players → Search, the picker →
+Profile. When the page before it in the app is that parent, the arrow steps back in history, so it and the phone's back
+do the same thing. Otherwise (a shared link, a reload, arriving from somewhere else) it opens the parent **in place of**
+the page: pushing it would leave the page behind its parent, and back from there would bring you to it again
+(game → guide → game → guide…). A middle or Ctrl/⌘ click still opens the parent in a new tab. The router uses
+`canceledNavigationResolution: 'computed'`, so a back the picker cancels (*Leave without saving your picks?*) leaves
+history as it was.
 
 **When the API refuses a signed-in person** (`core/auth/auth.interceptor.ts`). Firebase keeps players signed in
 on its own (local persistence, a fresh ID token every hour). Even so, the backend can answer 401, or 403

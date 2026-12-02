@@ -1,7 +1,8 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
+import { Location } from '@angular/common';
+import { DeferBlockState, TestBed } from '@angular/core/testing';
+import { Router, provideRouter, withRouterConfig } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SwUpdate } from '@angular/service-worker';
 import { routes } from '../../app/app.routes';
@@ -34,7 +35,7 @@ export async function startApp(options: StartOptions = {}): Promise<IntegrationA
   localStorage.clear();
   TestBed.configureTestingModule({
     providers: [
-      provideRouter(routes),
+      provideRouter(routes, withRouterConfig({ canceledNavigationResolution: 'computed' })),
       provideHttpClient(withInterceptors([authInterceptor, fakeBackendInterceptor])),
       provideHttpClientTesting(),
       { provide: APP_ENV, useValue: TEST_ENV },
@@ -45,7 +46,10 @@ export async function startApp(options: StartOptions = {}): Promise<IntegrationA
   const backend = TestBed.inject(FakeBackend);
   options.backend?.(backend);
   TestBed.inject(AuthStore).set(options.user === undefined ? memberUser() : options.user);
-  return new IntegrationApp(await RouterTestingHarness.create(), backend);
+  const harness = await RouterTestingHarness.create();
+  // A real app starts listening to history at bootstrap; the harness doesn't, so the back button would do nothing.
+  TestBed.inject(Router).setUpLocationChangeListener();
+  return new IntegrationApp(harness, backend);
 }
 
 export class IntegrationApp {
@@ -65,6 +69,20 @@ export class IntegrationApp {
   /** The address bar. */
   get url(): string {
     return TestBed.inject(Router).url;
+  }
+
+  /** Scrolls everything into view: renders the page's `@defer (on viewport)` blocks, which jsdom never sees. */
+  async scrollThrough(): Promise<void> {
+    for (const block of await this.harness.fixture.getDeferBlocks()) {
+      await block.render(DeferBlockState.Complete);
+    }
+    await this.settle();
+  }
+
+  /** The phone's or browser's back button. */
+  async back(): Promise<void> {
+    TestBed.inject(Location).back();
+    await this.settle();
   }
 
   async visit(url: string): Promise<void> {

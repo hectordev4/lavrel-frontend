@@ -35,7 +35,9 @@
           <button type="button" class="btn btn-primary" (click)="convo.start(true)">
             Show it with spoilers
           </button>
-          <a class="btn btn-secondary" [routerLink]="backLink">Not now</a>
+          <button type="button" class="btn btn-secondary" (click)="goBack.to(backLink)">
+            Not now
+          </button>
         </div>
       }
       @case ('failed') {

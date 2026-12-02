@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
+import { GoBack } from '../../../../core/navigation/go-back';
 import { gameLink } from '../../../../shared/utils/game-link';
 import { Modal } from '../../../../shared/ui/modal/modal';
 import { GuideConversation } from '../../data-access/guide-conversation';
@@ -14,13 +15,14 @@ import { PageHeader } from '../../../../shared/ui/page-header/page-header';
 @Component({
   selector: 'app-guide-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, RouterLink, Modal, GuideAnswer],
+  imports: [PageHeader, Modal, GuideAnswer],
   providers: [GuideConversation],
   templateUrl: './guide.page.html',
   styleUrl: './guide.page.scss',
 })
 export class GuidePage {
   protected readonly convo = inject(GuideConversation);
+  protected readonly goBack = inject(GoBack);
   private readonly route = inject(ActivatedRoute).snapshot;
 
   protected readonly name = this.route.queryParamMap.get('name') ?? 'This achievement';
