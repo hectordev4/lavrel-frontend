@@ -47,6 +47,13 @@ Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Work
 `lavrel.hectorvalverde.dev`, query included. It's a temporary redirect (307) for now; once the new domain has run a
 week or two without problems, `"permanent": true` makes it a 308. Cloudflare ignores `vercel.json`.
 
+The one path it doesn't redirect is `/ngsw-worker.js`. Anyone who opened Lavrel on Vercel has its service worker,
+which answers from its cache and would keep showing the old copy without ever reaching the redirect (the browser
+can't update a service worker through a redirect). So Vercel no longer builds the app: its build only copies
+Angular's **safety worker** (`@angular/service-worker/safety-worker.js`) to `vercel-redirect/ngsw-worker.js`. The
+browser picks it up as the new version, it clears the old caches and unregisters itself, and the next visit reaches
+the redirect.
+
 ## Errors
 
 Expected failures (a request that doesn't load) are handled where they happen: each section or page shows its own
