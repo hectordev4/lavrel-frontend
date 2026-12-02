@@ -31,7 +31,8 @@ Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Work
 `lavrel`, no Worker script), with the API at **https://api.hectorvalverde.dev**.
 
 - **Workers Builds** is connected to this repository and deploys `main`: build command `npm run build`, deploy command
-  `npx wrangler deploy`.
+  `npx wrangler deploy`. `.nvmrc` makes it build with Node 24, like CI (Firebase needs 24.12+; without it the build
+  image may pick Node 22).
 - `wrangler.jsonc` names the Worker and serves `dist/lavrel-web/browser`. `not_found_handling:
   "single-page-application"` answers any address that isn't a file with `index.html`, so deep links such as
   `/games/elden-ring` load on a refresh or from a shared link instead of a 404.
