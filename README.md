@@ -15,15 +15,33 @@ Mobile-first Angular 22 frontend for Lavrel. Standalone components, signals, zon
 3. Firebase console → Authentication → Sign-in method: enable **Email/Password** and **Google**.
 4. `npm install` then `npm start` → http://localhost:4200
 5. Start the Spring Boot API on :8080. `/api/**` is proxied there by `proxy.conf.json`, so no CORS change is needed in dev.
-   To use the deployed backend instead, set `apiBaseUrl: 'https://lavrel.onrender.com'` in your environment file.
+   To use the deployed backend instead, set `apiBaseUrl: 'https://api.hectorvalverde.dev'` in your environment file.
 
 The backend's README (API reference section, `hectordev4/lavrel-backend`) is the source of truth for every endpoint.
 
-When the frontend is deployed, add its origin to `CORS_ALLOWED_ORIGINS` and `FRONTEND_BASE_URL` in Render, and its
-domain to Firebase → Authentication → Settings → **Authorized domains**.
+When the frontend moves to another domain, add its origin to the backend's `CORS_ALLOWED_ORIGINS` and
+`FRONTEND_BASE_URL`, and the domain to Firebase → Authentication → Settings → **Authorized domains**.
 
 On macOS older than the Dart SDK supports (e.g. Monterey), Sass fails to start: set
 `export NG_BUILD_SASS_EMBEDDED=false` in your shell profile to use the JavaScript compiler.
+
+## Deploy
+
+Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Workers** as static assets (the Worker
+`lavrel`, no Worker script), with the API at **https://api.hectorvalverde.dev**.
+
+- **Workers Builds** is connected to this repository and deploys `main`: build command `npm run build`, deploy command
+  `npx wrangler deploy`.
+- `wrangler.jsonc` names the Worker and serves `dist/lavrel-web/browser`. `not_found_handling:
+  "single-page-application"` answers any address that isn't a file with `index.html`, so deep links such as
+  `/games/elden-ring` load on a refresh or from a shared link instead of a 404.
+- `npm run build` runs `set-env.js`, which writes `src/environments/environment.ts` from `API_BASE_URL`,
+  `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` and `PRODUCTION`. They are read
+  **while building**, so they go in the Worker's **Settings → Build → Build variables and secrets**, not in its
+  runtime *Variables and Secrets* (the built app is plain files and never sees those).
+- The custom domain is attached to the Worker in **Settings → Domains & Routes**.
+- `npx wrangler dev` after a build serves `dist/` locally the way Cloudflare does (it writes `.wrangler/`, ignored by
+  git).
 
 ## Errors
 
