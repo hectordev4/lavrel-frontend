@@ -88,13 +88,14 @@ including a maskable one), and the Angular service worker (`ngsw-config.json`, p
 worker caches the app's own files, never API answers, and leaves `/.well-known/` alone. When a new version has
 downloaded, a line at the top offers to reload into it.
 
-The **Play Store** app is the same site wrapped as a **Trusted Web Activity (TWA)** with Google's Bubblewrap. Each
-Vercel deploy updates it; a store update is only needed to change the wrapper itself (icon, name, package).
+The **Play Store** app is the same site (`lavrel.hectorvalverde.dev`) wrapped as a **Trusted Web Activity (TWA)** with
+Google's Bubblewrap. Each deploy updates it; a store update is only needed to change the wrapper itself (icon, name,
+package, domain).
 
 1. Deploy, then check the PWA: Chrome DevTools → Application → Manifest shows no errors, and *Install Lavrel*
    appears.
 2. Install Bubblewrap (needs Node and a JDK; it can download both): `npm i -g @bubblewrap/cli`.
-3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://<your-domain>/manifest.webmanifest`.
+3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://lavrel.hectorvalverde.dev/manifest.webmanifest`.
    Choose the package id (for example `app.lavrel.twa`) and let it create a signing key. Keep the key and its
    passwords safe and out of git: every future update must be signed with it.
 4. `bubblewrap build` produces an `.aab` (for the Play Store) and an `.apk` (to try on a phone).
@@ -102,8 +103,19 @@ Vercel deploy updates it; a store update is only needed to change the wrapper it
    signing (use **Google's app signing key** fingerprint if Play signs the app).
 6. Copy `docs/twa/assetlinks.example.json` to `public/.well-known/assetlinks.json`, fill in the package id and the
    fingerprint (both keys if you test the local `.apk` too), commit and deploy. Check it at
-   `https://<your-domain>/.well-known/assetlinks.json`. Without it the app still opens, but with a browser bar.
+   `https://lavrel.hectorvalverde.dev/.well-known/assetlinks.json`. Without it the app still opens, but with a browser
+   bar.
 7. Upload the `.aab` in Play Console (internal testing first).
+
+**A wrapper built for the old Vercel address** opens Vercel, gets redirected and shows a browser bar, because it's
+only verified for the domain it was built with. To move it, in its Bubblewrap folder:
+
+1. Publish `assetlinks.json` on the new domain first (step 6), with the same package id and fingerprint.
+2. In `twa-manifest.json`, set `host` to `lavrel.hectorvalverde.dev` and point `webManifestUrl`, `iconUrl`,
+   `maskableIconUrl` (and `fullScopeUrl`, if present) at `https://lavrel.hectorvalverde.dev/…`.
+3. `bubblewrap update` (regenerates the Android project and bumps the version), then `bubblewrap build`, signed with
+   the **same key** and keeping the same package id: Play only accepts an update signed like the first upload.
+4. Upload the new `.aab` (step 7).
 
 The phone layout is what Android shows; the desktop layout only appears from 1024 px wide.
 
