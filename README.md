@@ -43,6 +43,10 @@ Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Work
 - `npx wrangler dev` after a build serves `dist/` locally the way Cloudflare does (it writes `.wrangler/`, ignored by
   git).
 
+**Vercel** (the old address) only sends people on: `vercel.json` redirects every path to the same path on
+`lavrel.hectorvalverde.dev`, query included. It's a temporary redirect (307) for now; once the new domain has run a
+week or two without problems, `"permanent": true` makes it a 308. Cloudflare ignores `vercel.json`.
+
 ## Errors
 
 Expected failures (a request that doesn't load) are handled where they happen: each section or page shows its own
