@@ -1,13 +1,17 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { AuthSession } from '../../../../core/auth/auth-session';
 import { Modal } from '../../../../shared/ui/modal/modal';
 import { MyAccount } from '../../data-access/my-account';
 
-/** The end of Profile: Sign out, and Delete account behind a sheet that asks you to type DELETE. */
+/**
+ * The end of Profile: Privacy and your data, Sign out, and Delete account behind a sheet that asks you to type
+ * DELETE (with a link to what gets deleted).
+ */
 @Component({
   selector: 'app-account-end',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Modal],
+  imports: [Modal, RouterLink],
   templateUrl: './account-end.html',
   styleUrl: './account-end.scss',
 })
