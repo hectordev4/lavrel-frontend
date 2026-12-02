@@ -55,6 +55,22 @@ describe('PageHeader', () => {
     expect(click.defaultPrevented).toBe(true);
   });
 
+  it('with backTo="previous", returns to the page you came from, the link being only the fallback', () => {
+    const back = vi.fn();
+    TestBed.configureTestingModule({
+      providers: [{ provide: GoBack, useValue: { to: vi.fn(), back } }],
+    });
+    const fixture = TestBed.createComponent(PageHeader);
+    fixture.componentRef.setInput('heading', 'Privacy');
+    fixture.componentRef.setInput('backLink', '/');
+    fixture.componentRef.setInput('backTo', 'previous');
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('a.icon-btn') as HTMLAnchorElement).dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true, button: 0 }),
+    );
+    expect(back).toHaveBeenCalledWith('/');
+  });
+
   it('lets a modifier or middle click open the parent the browser’s way', () => {
     const { arrow } = render();
     for (const init of [{ ctrlKey: true }, { metaKey: true }, { shiftKey: true }, { button: 1 }]) {
