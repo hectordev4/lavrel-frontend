@@ -26,7 +26,9 @@ export const appConfig: ApplicationConfig = {
     }),
     provideRouter(
       routes,
-      withInMemoryScrolling({ scrollPositionRestoration: 'top' }),
+      // With a #fragment the router doesn't scroll to the top, so a page can open on that section
+      // (/privacy#delete-account).
+      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
       // A cancelled back (the picker's "Leave without saving?") puts history back as it was, instead of
       // rewriting the previous page's address to the current one.
       withRouterConfig({ canceledNavigationResolution: 'computed' }),

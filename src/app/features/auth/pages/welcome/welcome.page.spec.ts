@@ -23,6 +23,14 @@ describe('WelcomePage', () => {
     expect(text).toContain('Skip for now');
   });
 
+  it('links to Privacy', () => {
+    const fixture = TestBed.createComponent(WelcomePage);
+    fixture.detectChanges();
+    const link = fixture.nativeElement.querySelector('.legal a') as HTMLAnchorElement;
+    expect(link.textContent).toBe('Privacy');
+    expect(link.getAttribute('href')).toBe('/privacy');
+  });
+
   it('Skip for now enables guest mode', async () => {
     vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(WelcomePage);

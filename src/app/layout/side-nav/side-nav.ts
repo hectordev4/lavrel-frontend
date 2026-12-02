@@ -4,7 +4,10 @@ import { Wordmark } from '../../shared/ui/wordmark/wordmark';
 import { activeTabPath } from '../active-tab';
 import { TABS } from '../tab-bar/tabs';
 
-/** Desktop navigation: the wordmark and the same four tabs as the phone's bottom bar, down the left side. */
+/**
+ * Desktop navigation: the wordmark and the same four tabs as the phone's bottom bar, down the left side, and
+ * Privacy at the bottom.
+ */
 @Component({
   selector: 'app-side-nav',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,6 +26,7 @@ import { TABS } from '../tab-bar/tabs';
           <span>{{ tab.label }}</span>
         </a>
       }
+      <a class="legal" routerLink="/privacy">Privacy</a>
     </nav>
   `,
   styleUrl: './side-nav.scss',

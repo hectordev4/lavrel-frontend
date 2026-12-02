@@ -95,18 +95,38 @@ package, domain).
 
 1. Deploy, then check the PWA: Chrome DevTools → Application → Manifest shows no errors, and *Install Lavrel*
    appears.
-2. Install Bubblewrap (needs Node and a JDK; it can download both): `npm i -g @bubblewrap/cli`.
+2. Install Bubblewrap with Node: `npm i -g @bubblewrap/cli`. On its first run it offers to download what else it
+   needs (JDK 17 and the Android command-line tools).
 3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://lavrel.hectorvalverde.dev/manifest.webmanifest`.
    Choose the package id (for example `app.lavrel.twa`) and let it create a signing key. Keep the key and its
    passwords safe and out of git: every future update must be signed with it.
-4. `bubblewrap build` produces an `.aab` (for the Play Store) and an `.apk` (to try on a phone).
-5. Get the SHA-256 fingerprint: `bubblewrap fingerprint list`, or, once uploaded, Play Console → Setup → App
-   signing (use **Google's app signing key** fingerprint if Play signs the app).
-6. Copy `docs/twa/assetlinks.example.json` to `public/.well-known/assetlinks.json`, fill in the package id and the
-   fingerprint (both keys if you test the local `.apk` too), commit and deploy. Check it at
-   `https://lavrel.hectorvalverde.dev/.well-known/assetlinks.json`. Without it the app still opens, but with a browser
-   bar.
-7. Upload the `.aab` in Play Console (internal testing first).
+4. `bubblewrap build` produces an `.aab` (for the Play Store) and an `.apk`; `bubblewrap install` puts the `.apk` on
+   a phone connected by USB.
+5. Upload the `.aab` in Play Console, to **internal testing** first. New apps use **Play App Signing**: Google
+   re-signs the app, so phones that install it from the store get **Google's key**, not yours.
+6. Copy the **app signing key** SHA-256 from Play Console → Release → Setup → **App integrity**, then in the
+   Bubblewrap folder `bubblewrap fingerprint add <sha256>` and `bubblewrap fingerprint generateAssetLinks`. Put the
+   file it writes at `public/.well-known/assetlinks.json` (`docs/twa/assetlinks.example.json` shows the shape; keep
+   your own key's fingerprint too to test the local `.apk`), commit and deploy. Angular copies it into the build and
+   Cloudflare serves it as JSON. Check that
+   `https://lavrel.hectorvalverde.dev/.well-known/assetlinks.json` shows **the JSON**: until the file exists, that
+   address answers with Lavrel's own page (the single-page fallback). Without it the app still opens, but with a
+   browser bar.
+7. Fill in the Play Console listing (see the checklist below), then move the release on: a **closed test** first,
+   then production.
+
+**Play Console checklist**
+
+- **Privacy policy:** `https://lavrel.hectorvalverde.dev/privacy`.
+- **Data safety:** what the privacy page lists (e-mail, user ids, display name, optional country, uploaded photo,
+  game library and achievements; nothing shared for ads, encrypted in transit). It asks whether accounts can be
+  deleted: yes, in the app (Profile → *Delete account*) and on the web:
+  `https://lavrel.hectorvalverde.dev/privacy#delete-account`.
+- **Testers:** a personal developer account created after 13 November 2023 needs a **closed test with at least 12
+  testers opted in for 14 days in a row** before it can apply for production. Internal testing doesn't count.
+- **Content rating** questionnaire, **target audience** (14 and over, as the privacy page says), **app access**
+  (sign-in: Google, or e-mail and password; add a test account for the reviewers) and the **store listing** (name,
+  descriptions, icon, screenshots from the phone layout, feature graphic).
 
 **A wrapper built for the old Vercel address** opens Vercel, gets redirected and shows a browser bar, because it's
 only verified for the domain it was built with. To move it, in its Bubblewrap folder:
@@ -146,9 +166,9 @@ A screen must never show an answer to an older question. Two rules keep it that 
   `signInAs(user)`.
 - Coverage so far: **core** (auth mapper, store, guest mode, guards, interceptor, session, API clients, tracked games,
   platform accounts, messages), **shared** (every shared component, relativeTime, gameLink), **layout** (tab
-  bar, header, placeholder) and every **feature** (auth, search, game, games and library, both Homes, profile,
-  Steam return page) plus the root `App`. `src/testing/fixtures.ts` builds sample games, achievements, tracked
-  and library games. About 200 tests, all run by CI.
+  bar, header, side bar, placeholder) and every **feature** (auth, search, game, games and library, both Homes,
+  profile, Steam return page, privacy) plus the root `App`. `src/testing/fixtures.ts` builds sample games, achievements, tracked
+  and library games. 462 tests in 138 spec files, all run by CI.
 - **Integration tests** (`src/testing/integration/*.integration.spec.ts`) start the app as the browser does: the
   real routes, guards, lazy pages and auth interceptor, with `FakeAuthGateway` instead of Firebase and
   `FakeBackend` instead of the API. `FakeBackend` is a small in-memory Lavrel API (user, linked accounts, library,
@@ -172,6 +192,8 @@ A screen must never show an answer to an older question. Two rules keep it that 
   - **back**: game → AI guide → back arrow → game, and the phone's back then leaves the game; the same from *Not now*
     on a hidden achievement; a guide opened from a link replaced by its game; a game's chat → AI tab without the chat
     left behind it
+  - **privacy**: from Welcome without an account (no API calls) and back; from Profile for a member and back;
+    `/privacy#delete-account` opened directly, and back can't return to it
 - **GitHub Actions** (`.github/workflows/ci.yml`) runs on pushes to `main`, `dev`, `feat/**`, `fix/**` and `ci/**`
   and on pull requests into `main` and `dev`: `npm ci`, environment files copied from `environment.example.ts`, a
   production build and `npm run test:ci`. A newer push cancels the run still going on the same branch.
@@ -236,6 +258,10 @@ src/app
     │   │                     ChatGamePicker, markdown, system-language,
     │   │                     messages
     │   └── models/           GuideAnswer, GuideSource, GuideMessage, GuideStatus, AssistantUsage, ChatTurn
+    ├── legal/
+    │   ├── pages/            privacy (/privacy)
+    │   ├── privacy-policy    the policy's date, contact, deletion deadline, minimum age, and its sections
+    │   └── models/           PageSection
     ├── platforms/
     │   └── pages/            steam-linked (where Steam's login returns)
     ├── players/              public profiles
@@ -309,6 +335,7 @@ tabs show a sign-in screen.
 | `/home` | discover home | verify-email | member home |
 | `/search`, `/search/results`, `/search/filters`, `/games/:slug`, `/players`, `/players/:publicId` | ✓ | verify-email | ✓ |
 | `/games`, `/library`, `/assistant`, `/profile` | sign-in screen | verify-email | ✓ |
+| `/privacy` | ✓ | ✓ | ✓ |
 
 **Back arrows** (`PageHeader`, and *Not now* on a hidden achievement's guide) go to the screen's parent page through
 `GoBack` (`core/navigation`): the AI guide → its game, a game's chat → the AI tab, Find players → Search, the picker →
@@ -318,6 +345,9 @@ the page: pushing it would leave the page behind its parent, and back from there
 (game → guide → game → guide…). A middle or Ctrl/⌘ click still opens the parent in a new tab. The router uses
 `canceledNavigationResolution: 'computed'`, so a back the picker cancels (*Leave without saving your picks?*) leaves
 history as it was.
+
+Pages opened from several places use `backTo="previous"` (`GoBack.back(fallback)`): the arrow returns wherever you
+came from, or opens the fallback in place of the page when it was the first one opened. Privacy is the one so far.
 
 **When the API refuses a signed-in person** (`core/auth/auth.interceptor.ts`). Firebase keeps players signed in
 on its own (local persistence, a fresh ID token every hour). Even so, the backend can answer 401, or 403
@@ -339,6 +369,30 @@ Ending a session (`AuthSession.endSession(reason)`) signs out, clears the user a
 | `signed_out` | You’ve been signed out. Please sign in again. |
 
 Guests get no retry and stay where they are; their page shows its own error.
+
+## Privacy
+
+**`/privacy`** says what Lavrel keeps about people, who helps run it, and how to delete it all. It's open to everyone
+(signed in or not, no API calls) and full-screen, and it's the **privacy policy** and **account-deletion page** Google
+Play asks for: `https://lavrel.hectorvalverde.dev/privacy` and `…/privacy#delete-account`. Welcome (under *Skip for
+now*), Profile (above *Sign out*), the Delete account sheet and the desktop side bar link to it.
+
+- **Sections:** the short version (private by default; no ads, analytics or selling; AI chats aren't kept; delete
+  it all from Profile), what Lavrel keeps (account, Steam, what you organise, and why: country only for per-country
+  percentages, shown from 20 players), what others can see (nothing until *Public profile*, then only what's switched
+  on; never the e-mail or which Steam account), the AI (questions go to Cloudflare Workers AI and aren't stored;
+  saved guides are shared and never say who asked; a daily answer count), the device (Firebase's sign-in, the guest
+  choice, the app's own files; no ad or analytics cookies), who helps run Lavrel (Firebase, Supabase, Render,
+  Cloudflare, Steam; Google Fonts, Steam pictures and wiki icons load from their servers), deleting the account (in
+  Profile, or by e-mail; unlinking only Steam), and the person's rights (GDPR, Spain's AEPD).
+- **What's not in the code** lives in `features/legal/privacy-policy.ts`: the date it last changed, the contact
+  e-mail (`privacy@hectorvalverde.dev`), the deadline for e-mailed deletions (30 days) and the minimum age (14).
+  **Change the date with anything the page says**, and keep it true to the code: a new kind of data, a new service
+  or a change to what deleting removes means updating the page in the same branch.
+- An index of the sections (chips on a phone, a sticky list on desktop) scrolls within the page, without history
+  entries. `/privacy#delete-account` opens on that section: the page scrolls once it has rendered, and the router
+  doesn't scroll to the top when there is a fragment.
+- Its back arrow returns wherever you came from (`backTo="previous"`), or to `/` when opened directly.
 
 ## Search
 
@@ -405,8 +459,9 @@ confirmation. Guests see *Sign in to track* on the game page.
 The Profile tab shows the initial avatar, display name, player id (grouped in fours, with a copy button; a green tick beside it confirms the copy for a second) and country. Rows
 open sheets to change the display name (`PATCH /api/currentuser/username`; names don't need to be unique) and the
 country (`GET /api/countries`, `PATCH /api/currentuser/country`, only used for country statistics). The e-mail is
-shown as private. *Sign out* lives here; *Delete account* asks you to type DELETE, then calls
-`DELETE /api/currentuser?confirm=true` and signs out.
+shown as private. The page ends with *Privacy and your data* (opens `/privacy`, styled like the button under it),
+*Sign out*, and *Delete account*, which asks you to type DELETE, then calls `DELETE /api/currentuser?confirm=true`
+and signs out; its sheet links to *What gets deleted* (`/privacy#delete-account`).
 
 **Public profile** switches (`GET` / `PATCH /api/currentuser/profile`): public, show country, show platforms, show
 avatar and, once the backend sends `showLibrarySize`, show how many games you own. All off by default; the detail
