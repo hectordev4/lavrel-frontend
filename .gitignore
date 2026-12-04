@@ -9,9 +9,6 @@
 # Wrangler (npx wrangler dev)
 .wrangler/
 
-# Vercel's redirect-only build (vercel.json)
-/vercel-redirect
-
 # Node
 /node_modules
 npm-debug.log
