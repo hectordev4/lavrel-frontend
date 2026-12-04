@@ -1,0 +1,17 @@
+// The Worker that keeps the old address working: lavrel.hectorvalverde.dev → lavrel.app (see index.mjs).
+// Deployed on its own, separate from the app's Worker (../wrangler.jsonc).
+{
+  "name": "lavrel-redirect",
+  "main": "index.mjs",
+  "compatibility_date": "2026-12-02",
+  "workers_dev": false,
+  "routes": [{ "pattern": "lavrel.hectorvalverde.dev", "custom_domain": true }],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  }
+}

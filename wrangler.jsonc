@@ -1,6 +1,16 @@
 {
   "name": "lavrel",
   "compatibility_date": "2026-12-02",
+  // Workers Logs. Requests answered with a static file don't run Worker code, so they leave no invocation log:
+  // with only static assets this stays almost empty, and fills in once there is Worker code.
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    }
+  },
   "assets": {
     "directory": "./dist/lavrel-web/browser",
     "not_found_handling": "single-page-application"
