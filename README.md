@@ -40,6 +40,10 @@ Production is **https://lavrel.app**, served by **Cloudflare Workers** as static
   `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` and `PRODUCTION`. They are read
   **while building**, so they go in the Worker's **Settings → Build → Build variables and secrets**, not in its
   runtime *Variables and Secrets* (the built app is plain files and never sees those).
+  `API_BASE_URL` is the API's origin **with its scheme** (`https://api.lavrel.app`; a trailing `/` is dropped) and
+  `PRODUCTION` is `true` or `false` (`true` when unset). A value set but malformed stops the build with the reason,
+  so the live version stays as it was: without `https://` the app would call `lavrel.app/api.lavrel.app/…` and get
+  its own page back. Unset values are fine (CI builds with none).
 - `observability` turns on **Workers Logs** (Worker → Observability). Requests answered with a static file don't run
   Worker code and leave no invocation log, so with only static assets they stay almost empty.
 - The custom domain is attached to the Worker in **Settings → Domains & Routes**.
