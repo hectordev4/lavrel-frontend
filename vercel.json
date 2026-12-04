@@ -11,7 +11,7 @@
   "redirects": [
     {
       "source": "/:path((?!ngsw-worker\\.js$).*)",
-      "destination": "https://lavrel.hectorvalverde.dev/:path*",
+      "destination": "https://lavrel.app/:path*",
       "permanent": false
     }
   ]
