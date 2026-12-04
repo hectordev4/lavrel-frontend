@@ -40,6 +40,8 @@ Production is **https://lavrel.app**, served by **Cloudflare Workers** as static
   `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID` and `PRODUCTION`. They are read
   **while building**, so they go in the Worker's **Settings → Build → Build variables and secrets**, not in its
   runtime *Variables and Secrets* (the built app is plain files and never sees those).
+- `observability` turns on **Workers Logs** (Worker → Observability). Requests answered with a static file don't run
+  Worker code and leave no invocation log, so with only static assets they stay almost empty.
 - The custom domain is attached to the Worker in **Settings → Domains & Routes**.
 - `npx wrangler dev` after a build serves `dist/` locally the way Cloudflare does (it writes `.wrangler/`, ignored by
   git).
