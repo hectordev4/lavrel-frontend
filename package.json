@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:ci": "ng test --watch=false",
-    "test:integration": "ng test --watch=false --include=src/testing/integration/*.spec.ts"
+    "test:integration": "ng test --watch=false --include=src/testing/integration/*.spec.ts",
+    "test:redirect": "node --test \"redirect/*.test.mjs\""
   },
   "private": true,
   "packageManager": "npm@10.9.7",

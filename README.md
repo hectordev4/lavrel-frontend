@@ -57,6 +57,21 @@ Angular's **safety worker** (`@angular/service-worker/safety-worker.js`) to `ver
 browser picks it up as the new version, it clears the old caches and unregisters itself, and the next visit reaches
 the redirect.
 
+**`lavrel.hectorvalverde.dev`** (the address before `lavrel.app`) does the same with its own small Worker,
+`lavrel-redirect`, in `redirect/`: every path goes to the same path on `lavrel.app`, query included (307), and
+`/ngsw-worker.js` answers with the same safety worker (`redirect/safety-worker.mjs`, a copy of Angular's), never
+cached. It has no build and no dependencies; `npm run test:redirect` tests it with Node's test runner, and CI runs
+it after the unit tests. To set it up once, in this order:
+
+1. Attach `lavrel.app` to the Worker `lavrel` (Settings → Domains & Routes) and check it loads.
+2. Remove `lavrel.hectorvalverde.dev` from that same list, so the old address is free.
+3. Create the Worker from the repository (Workers & Pages → Create → Import a repository → this repo) named
+   `lavrel-redirect`, with **root directory** `redirect`, no build command, deploy command `npx wrangler deploy`,
+   and build watch path `redirect/*` so only its own changes rebuild it. Deploying attaches
+   `lavrel.hectorvalverde.dev` to it (`custom_domain` in `redirect/wrangler.jsonc`).
+4. Check `https://lavrel.hectorvalverde.dev/games/elden-ring` answers 307 to `https://lavrel.app/games/elden-ring`,
+   and `/ngsw-worker.js` shows *NGSW Safety Worker*.
+
 ## Errors
 
 Expected failures (a request that doesn't load) are handled where they happen: each section or page shows its own
@@ -198,7 +213,8 @@ A screen must never show an answer to an older question. Two rules keep it that 
     `/privacy#delete-account` opened directly, and back can't return to it
 - **GitHub Actions** (`.github/workflows/ci.yml`) runs on pushes to `main`, `dev`, `feat/**`, `fix/**` and `ci/**`
   and on pull requests into `main` and `dev`: `npm ci`, environment files copied from `environment.example.ts`, a
-  production build and `npm run test:ci`. A newer push cancels the run still going on the same branch.
+  production build, `npm run test:ci` and `npm run test:redirect` (the redirect Worker in `redirect/`). A newer push
+  cancels the run still going on the same branch.
 - Protect `main` and `dev` on GitHub (Settings → Branches) so a pull request can only merge with **Build and test**
   passing.
 
