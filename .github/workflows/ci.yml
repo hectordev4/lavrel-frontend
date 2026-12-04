@@ -45,7 +45,3 @@ jobs:
 
       - name: Unit tests
         run: npm run test:ci
-
-      # The Worker that redirects the old address (redirect/), tested on its own with Node's test runner.
-      - name: Redirect Worker tests
-        run: npm run test:redirect

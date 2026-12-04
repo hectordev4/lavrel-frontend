@@ -45,32 +45,8 @@ Production is **https://lavrel.app**, served by **Cloudflare Workers** as static
 - The custom domain is attached to the Worker in **Settings → Domains & Routes**.
 - `npx wrangler dev` after a build serves `dist/` locally the way Cloudflare does (it writes `.wrangler/`, ignored by
   git).
-
-**Vercel** (the old address) only sends people on: `vercel.json` redirects every path to the same path on
-`lavrel.app`, query included. It's a temporary redirect (307) for now; once the new domain has run a
-week or two without problems, `"permanent": true` makes it a 308. Cloudflare ignores `vercel.json`.
-
-The one path it doesn't redirect is `/ngsw-worker.js`. Anyone who opened Lavrel on Vercel has its service worker,
-which answers from its cache and would keep showing the old copy without ever reaching the redirect (the browser
-can't update a service worker through a redirect). So Vercel no longer builds the app: its build only copies
-Angular's **safety worker** (`@angular/service-worker/safety-worker.js`) to `vercel-redirect/ngsw-worker.js`. The
-browser picks it up as the new version, it clears the old caches and unregisters itself, and the next visit reaches
-the redirect.
-
-**`lavrel.hectorvalverde.dev`** (the address before `lavrel.app`) does the same with its own small Worker,
-`lavrel-redirect`, in `redirect/`: every path goes to the same path on `lavrel.app`, query included (307), and
-`/ngsw-worker.js` answers with the same safety worker (`redirect/safety-worker.mjs`, a copy of Angular's), never
-cached. It has no build and no dependencies; `npm run test:redirect` tests it with Node's test runner, and CI runs
-it after the unit tests. To set it up once, in this order:
-
-1. Attach `lavrel.app` to the Worker `lavrel` (Settings → Domains & Routes) and check it loads.
-2. Remove `lavrel.hectorvalverde.dev` from that same list, so the old address is free.
-3. Create the Worker from the repository (Workers & Pages → Create → Import a repository → this repo) named
-   `lavrel-redirect`, with **root directory** `redirect`, no build command, deploy command `npx wrangler deploy`,
-   and build watch path `redirect/*` so only its own changes rebuild it. Deploying attaches
-   `lavrel.hectorvalverde.dev` to it (`custom_domain` in `redirect/wrangler.jsonc`).
-4. Check `https://lavrel.hectorvalverde.dev/games/elden-ring` answers 307 to `https://lavrel.app/games/elden-ring`,
-   and `/ngsw-worker.js` shows *NGSW Safety Worker*.
+- `lavrel.app` is the only address: the earlier ones (on Vercel and `lavrel.hectorvalverde.dev`) are shut down, with
+  no redirects.
 
 ## Errors
 
@@ -145,16 +121,6 @@ package, domain).
   (sign-in: Google, or e-mail and password; add a test account for the reviewers) and the **store listing** (name,
   descriptions, icon, screenshots from the phone layout, feature graphic).
 
-**A wrapper built for the old Vercel address** opens Vercel, gets redirected and shows a browser bar, because it's
-only verified for the domain it was built with. To move it, in its Bubblewrap folder:
-
-1. Publish `assetlinks.json` on the new domain first (step 6), with the same package id and fingerprint.
-2. In `twa-manifest.json`, set `host` to `lavrel.app` and point `webManifestUrl`, `iconUrl`,
-   `maskableIconUrl` (and `fullScopeUrl`, if present) at `https://lavrel.app/…`.
-3. `bubblewrap update` (regenerates the Android project and bumps the version), then `bubblewrap build`, signed with
-   the **same key** and keeping the same package id: Play only accepts an update signed like the first upload.
-4. Upload the new `.aab` (step 7).
-
 The phone layout is what Android shows; the desktop layout only appears from 1024 px wide.
 
 ## Typed templates
@@ -213,8 +179,7 @@ A screen must never show an answer to an older question. Two rules keep it that 
     `/privacy#delete-account` opened directly, and back can't return to it
 - **GitHub Actions** (`.github/workflows/ci.yml`) runs on pushes to `main`, `dev`, `feat/**`, `fix/**` and `ci/**`
   and on pull requests into `main` and `dev`: `npm ci`, environment files copied from `environment.example.ts`, a
-  production build, `npm run test:ci` and `npm run test:redirect` (the redirect Worker in `redirect/`). A newer push
-  cancels the run still going on the same branch.
+  production build and `npm run test:ci`. A newer push cancels the run still going on the same branch.
 - Protect `main` and `dev` on GitHub (Settings → Branches) so a pull request can only merge with **Build and test**
   passing.
 
