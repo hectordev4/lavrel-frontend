@@ -27,7 +27,7 @@ describe('PrivacyPage', () => {
 
   it('states the policy’s date, contact, deletion deadline and minimum age', () => {
     const el = render();
-    expect(el.querySelector('.updated')!.textContent).toContain('Last updated 2 December 2026');
+    expect(el.querySelector('.updated')!.textContent).toContain('Last updated 4 December 2026');
     const mail = el.querySelector('#delete-account a[href^="mailto:"]') as HTMLAnchorElement;
     expect(mail.getAttribute('href')).toBe(`mailto:${PRIVACY_POLICY.contact}`);
     expect(el.querySelector('#delete-account')!.textContent).toContain(

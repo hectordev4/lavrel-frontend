@@ -15,7 +15,7 @@ Mobile-first Angular 22 frontend for Lavrel. Standalone components, signals, zon
 3. Firebase console → Authentication → Sign-in method: enable **Email/Password** and **Google**.
 4. `npm install` then `npm start` → http://localhost:4200
 5. Start the Spring Boot API on :8080. `/api/**` is proxied there by `proxy.conf.json`, so no CORS change is needed in dev.
-   To use the deployed backend instead, set `apiBaseUrl: 'https://api.hectorvalverde.dev'` in your environment file.
+   To use the deployed backend instead, set `apiBaseUrl: 'https://api.lavrel.app'` in your environment file.
 
 The backend's README (API reference section, `hectordev4/lavrel-backend`) is the source of truth for every endpoint.
 
@@ -27,8 +27,8 @@ On macOS older than the Dart SDK supports (e.g. Monterey), Sass fails to start: 
 
 ## Deploy
 
-Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Workers** as static assets (the Worker
-`lavrel`, no Worker script), with the API at **https://api.hectorvalverde.dev**.
+Production is **https://lavrel.app**, served by **Cloudflare Workers** as static assets (the Worker
+`lavrel`, no Worker script), with the API at **https://api.lavrel.app**.
 
 - **Workers Builds** is connected to this repository and deploys `main`: build command `npm run build`, deploy command
   `npx wrangler deploy`. `.nvmrc` makes it build with Node 24, like CI (Firebase needs 24.12+; without it the build
@@ -45,7 +45,7 @@ Production is **https://lavrel.hectorvalverde.dev**, served by **Cloudflare Work
   git).
 
 **Vercel** (the old address) only sends people on: `vercel.json` redirects every path to the same path on
-`lavrel.hectorvalverde.dev`, query included. It's a temporary redirect (307) for now; once the new domain has run a
+`lavrel.app`, query included. It's a temporary redirect (307) for now; once the new domain has run a
 week or two without problems, `"permanent": true` makes it a 308. Cloudflare ignores `vercel.json`.
 
 The one path it doesn't redirect is `/ngsw-worker.js`. Anyone who opened Lavrel on Vercel has its service worker,
@@ -89,7 +89,7 @@ including a maskable one), and the Angular service worker (`ngsw-config.json`, p
 worker caches the app's own files, never API answers, and leaves `/.well-known/` alone. When a new version has
 downloaded, a line at the top offers to reload into it.
 
-The **Play Store** app is the same site (`lavrel.hectorvalverde.dev`) wrapped as a **Trusted Web Activity (TWA)** with
+The **Play Store** app is the same site (`lavrel.app`) wrapped as a **Trusted Web Activity (TWA)** with
 Google's Bubblewrap. Each deploy updates it; a store update is only needed to change the wrapper itself (icon, name,
 package, domain).
 
@@ -97,7 +97,7 @@ package, domain).
    appears.
 2. Install Bubblewrap with Node: `npm i -g @bubblewrap/cli`. On its first run it offers to download what else it
    needs (JDK 17 and the Android command-line tools).
-3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://lavrel.hectorvalverde.dev/manifest.webmanifest`.
+3. In an empty folder **outside this repo**: `bubblewrap init --manifest https://lavrel.app/manifest.webmanifest`.
    Choose the package id (for example `app.lavrel.twa`) and let it create a signing key. Keep the key and its
    passwords safe and out of git: every future update must be signed with it.
 4. `bubblewrap build` produces an `.aab` (for the Play Store) and an `.apk`; `bubblewrap install` puts the `.apk` on
@@ -109,7 +109,7 @@ package, domain).
    file it writes at `public/.well-known/assetlinks.json` (`docs/twa/assetlinks.example.json` shows the shape; keep
    your own key's fingerprint too to test the local `.apk`), commit and deploy. Angular copies it into the build and
    Cloudflare serves it as JSON. Check that
-   `https://lavrel.hectorvalverde.dev/.well-known/assetlinks.json` shows **the JSON**: until the file exists, that
+   `https://lavrel.app/.well-known/assetlinks.json` shows **the JSON**: until the file exists, that
    address answers with Lavrel's own page (the single-page fallback). Without it the app still opens, but with a
    browser bar.
 7. Fill in the Play Console listing (see the checklist below), then move the release on: a **closed test** first,
@@ -117,11 +117,11 @@ package, domain).
 
 **Play Console checklist**
 
-- **Privacy policy:** `https://lavrel.hectorvalverde.dev/privacy`.
+- **Privacy policy:** `https://lavrel.app/privacy`.
 - **Data safety:** what the privacy page lists (e-mail, user ids, display name, optional country, uploaded photo,
   game library and achievements; nothing shared for ads, encrypted in transit). It asks whether accounts can be
   deleted: yes, in the app (Profile → *Delete account*) and on the web:
-  `https://lavrel.hectorvalverde.dev/privacy#delete-account`.
+  `https://lavrel.app/privacy#delete-account`.
 - **Testers:** a personal developer account created after 13 November 2023 needs a **closed test with at least 12
   testers opted in for 14 days in a row** before it can apply for production. Internal testing doesn't count.
 - **Content rating** questionnaire, **target audience** (14 and over, as the privacy page says), **app access**
@@ -132,8 +132,8 @@ package, domain).
 only verified for the domain it was built with. To move it, in its Bubblewrap folder:
 
 1. Publish `assetlinks.json` on the new domain first (step 6), with the same package id and fingerprint.
-2. In `twa-manifest.json`, set `host` to `lavrel.hectorvalverde.dev` and point `webManifestUrl`, `iconUrl`,
-   `maskableIconUrl` (and `fullScopeUrl`, if present) at `https://lavrel.hectorvalverde.dev/…`.
+2. In `twa-manifest.json`, set `host` to `lavrel.app` and point `webManifestUrl`, `iconUrl`,
+   `maskableIconUrl` (and `fullScopeUrl`, if present) at `https://lavrel.app/…`.
 3. `bubblewrap update` (regenerates the Android project and bumps the version), then `bubblewrap build`, signed with
    the **same key** and keeping the same package id: Play only accepts an update signed like the first upload.
 4. Upload the new `.aab` (step 7).
@@ -374,7 +374,7 @@ Guests get no retry and stay where they are; their page shows its own error.
 
 **`/privacy`** says what Lavrel keeps about people, who helps run it, and how to delete it all. It's open to everyone
 (signed in or not, no API calls) and full-screen, and it's the **privacy policy** and **account-deletion page** Google
-Play asks for: `https://lavrel.hectorvalverde.dev/privacy` and `…/privacy#delete-account`. Welcome (under *Skip for
+Play asks for: `https://lavrel.app/privacy` and `…/privacy#delete-account`. Welcome (under *Skip for
 now*), Profile (above *Sign out*), the Delete account sheet and the desktop side bar link to it.
 
 - **Sections:** the short version (private by default; no ads, analytics or selling; AI chats aren't kept; delete
@@ -386,7 +386,7 @@ now*), Profile (above *Sign out*), the Delete account sheet and the desktop side
   Cloudflare, Steam; Google Fonts, Steam pictures and wiki icons load from their servers), deleting the account (in
   Profile, or by e-mail; unlinking only Steam), and the person's rights (GDPR, Spain's AEPD).
 - **What's not in the code** lives in `features/legal/privacy-policy.ts`: the date it last changed, the contact
-  e-mail (`privacy@hectorvalverde.dev`), the deadline for e-mailed deletions (30 days) and the minimum age (14).
+  e-mail (`privacy@lavrel.app`), the deadline for e-mailed deletions (30 days) and the minimum age (14).
   **Change the date with anything the page says**, and keep it true to the code: a new kind of data, a new service
   or a change to what deleting removes means updating the page in the same branch.
 - An index of the sections (chips on a phone, a sticky list on desktop) scrolls within the page, without history

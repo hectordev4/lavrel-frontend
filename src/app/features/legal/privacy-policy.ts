@@ -3,9 +3,9 @@ import { PageSection } from './models/page-section.model';
 /** The facts the privacy page states that aren't in the code: change them here, and the date with them. */
 export const PRIVACY_POLICY = {
   /** When the policy last changed (shown as "Last updated"). */
-  updated: '2026-12-02',
+  updated: '2026-12-04',
   /** Where privacy requests go, and account deletions from people who can't sign in. */
-  contact: 'privacy@hectorvalverde.dev',
+  contact: 'privacy@lavrel.app',
   /** How long an e-mailed deletion request may take. */
   deletionDays: 30,
   /** Who Lavrel is for: Spain's age to consent to online services. */
